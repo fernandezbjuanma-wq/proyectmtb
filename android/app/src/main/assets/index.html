@@ -4,8 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Radar Táctico MTB</title>
-    <meta name="theme-color" content="var(--bg)" />
-    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0A110F" id="meta-theme-color" />
+    <meta name="application-name" content="Radar Táctico MTB" />
+    <meta name="description" content="Ciclocomputador táctico MTB con mapas offline, GPS en vivo, ClimbPro, entrenador de voz y análisis post-salida." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Radar MTB" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -565,6 +574,14 @@ body:not(.modo-demo-v2) #cvMain { display: none !important; }
 .sheet-h h2 { letter-spacing: 0.0055em; }
 .sheet-b b, .planopt b { letter-spacing: 0.001em; }
 .sheet-b .muted, .planopt small { letter-spacing: 0.004em; }
+
+/* ---------- Barra de instalación PWA Google Chrome (tokens V2, oculta en ?demo=1) ---------- */
+.pwa-bar { position: absolute; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 10px); z-index: 55; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--rad); background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: var(--bw) solid var(--acc-line); box-shadow: var(--shadow); }
+.pwa-bar[hidden], body.modo-demo-v2 .pwa-bar { display: none !important; }
+.pwa-bar .pwa-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--acc-soft); border: var(--bw) solid var(--acc-line); color: var(--acc); display: grid; place-items: center; flex: none; }
+.pwa-bar .pwa-txt { flex: 1; min-width: 0; }
+.pwa-bar .pwa-txt b { display: block; font-size: calc(14.5px * var(--tx)); font-weight: 700; color: var(--text); line-height: 1.15; }
+.pwa-bar .pwa-txt small { display: block; font-size: calc(12px * var(--tx)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
     </style>
 </head>
@@ -8680,7 +8697,8 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
           ${row('cloud', 'Respaldo en la nube', S.pendSync ? `${S.pendSync} salidas sin subir` : 'Todo al día', 'cab.nube', 0, 0, 'abrirConfigNube()')}
           ${row('siren', 'SOS por WhatsApp', 'Prepara un mensaje con tu última posición', 'cab.sos', 0, 0, 'compartirUbicacionWhatsApp()')}
           ${row('bike', S.vehicle ? 'Auto-detección de vehículo' : 'Modo bici puro', S.vehicle ? 'ON · solo para pruebas en auto' : 'Las bajadas no activan el modo auto', 'cab.veh', S.vehicle, 1, 'toggleModoVehiculoPermitido()')}
-          ${row('gauge', 'Simulador GPX (prueba en PC)', 'Reproduce la ruta para probar voz, mapa y métricas', 'cab.sim', 0, 0, 'abrirPanelSimulador()')}`;
+          ${row('gauge', 'Simulador GPX (prueba en PC)', 'Reproduce la ruta para probar voz, mapa y métricas', 'cab.sim', 0, 0, 'abrirPanelSimulador()')}
+          ${(!RT.isDemo && RT.pwa && !RT.pwa.isInstalled && !RT.pwa.isApk) ? row('download', 'Instalar como app (Chrome)', RT.pwa.promptEvent ? 'Lista para instalar en 1 toque' : 'Agregar a la pantalla principal', 'cab.install', 0, 0, 'RT.pwa.install()') : ''}`;
       }
     });
     const A = RT.acts;
@@ -8694,6 +8712,7 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
     A['cab.ghost'] = () => ui.ghost(); A['cab.squad'] = () => ui.squad(); A['cab.nube'] = () => ui.nube(); A['cab.sos'] = () => ui.sos();
     A['cab.veh'] = () => { S.vehicle = !S.vehicle; sh.refresh(); ui.toast(S.vehicle ? 'Detección de vehículo activada para pruebas en auto.' : 'Modo bici puro asegurado.', 'warn'); };
     A['cab.sim'] = () => ui.simPanel();
+    A['cab.install'] = () => { if (RT.pwa) RT.pwa.install(); };
     A['cab.tw'] = () => { sh.close(); RT.tw.toggle(true); };
   };
   RT.setSolar = (b) => { S.solar = b; RT.setCfg('pal', b ? 'sol' : (RT.cfg.palBeforeSolar || 'verde'), true); if (b) RT.cfg.palBeforeSolar = RT.cfg.palBeforeSolar || 'verde'; RT.applyCfg(); RT.emit('cfg', { k: 'pal' }); ui.toast(b ? 'Modo solar: alto contraste' : 'Modo solar apagado', 'ok'); };
@@ -9298,6 +9317,8 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
     st.setProperty('--sp', { compacto: 0.84, normal: 1, amplio: 1.14 }[c.sp] || 1);
     if (c.contrast === 'high') st.removeProperty('--bw'); else st.setProperty('--bw', c.bw + 'px');
     S.solar = c.pal === 'sol';
+    const metaTheme = document.getElementById('meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', S.solar ? '#F3F0E8' : '#0A110F');
     RT.refit();
   };
   RT.refit = () => {
@@ -9350,9 +9371,100 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
   }
 
   const initParams = parseHashAndParams();
+  RT.isDemo = initParams.esDemo;
   if (initParams.esDemo) {
     document.body.classList.add('modo-demo-v2');
   }
+
+  /* ---------- Controlador PWA / Instalador Google Chrome (oculto en ?demo=1 y APK) ---------- */
+  const isStandalone = () => Boolean(
+    (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) ||
+    window.navigator.standalone === true
+  );
+  const isApkEnv = () => location.protocol === 'file:' || /;\s*wv\)/i.test(navigator.userAgent);
+  let pwaDismissed = false;
+  try { pwaDismissed = sessionStorage.getItem('mtb_pwa_bar_dismissed') === '1'; } catch (e) {}
+
+  RT.pwa = {
+    promptEvent: null,
+    dismissed: pwaDismissed,
+    swReg: null,
+    isInstalled: isStandalone(),
+    isApk: isApkEnv(),
+    renderBar() {
+      let bar = document.getElementById('pwa-install-bar');
+      const canShow = !RT.isDemo && !RT.pwa.isInstalled && !RT.pwa.isApk && !RT.pwa.dismissed && !!RT.pwa.promptEvent;
+      if (!canShow) {
+        if (bar) bar.hidden = true;
+        return;
+      }
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'pwa-install-bar';
+        bar.className = 'pwa-bar';
+        bar.setAttribute('role', 'region');
+        bar.setAttribute('aria-label', 'Instalar aplicación desde Google Chrome');
+        bar.innerHTML = `<span class="pwa-ico">${I('download', 20)}</span><div class="pwa-txt"><b>Instalar Radar MTB</b><small>Instalá la app desde Chrome</small></div><button class="btn btn-p xs" type="button" data-act="pwa.install">Instalar</button><button class="ibtn sm" type="button" data-act="pwa.dismiss" aria-label="Cerrar aviso de instalación">${I('x', 16)}</button>`;
+        const host = document.getElementById('device') || document.body;
+        host.appendChild(bar);
+      }
+      bar.hidden = false;
+    },
+    async install() {
+      const ev = RT.pwa.promptEvent;
+      if (ev && typeof ev.prompt === 'function') {
+        try {
+          await ev.prompt();
+          const choice = await ev.userChoice;
+          RT.pwa.promptEvent = null;
+          RT.pwa.renderBar();
+          if (choice && choice.outcome === 'accepted') {
+            RT.pwa.isInstalled = true;
+            if (RT.ui && RT.ui.closeAll) RT.ui.closeAll();
+            if (RT.ui && RT.ui.toast) RT.ui.toast('Instalando Radar Táctico MTB en tu dispositivo…', 'ok', 3600);
+          } else if (RT.ui && RT.ui.toast) {
+            RT.ui.toast('Podés instalarla cuando quieras desde Cabina y herramientas.', 'ok', 3200);
+          }
+          return;
+        } catch (err) {
+          console.warn('[PWA] Error en prompt de instalación:', err);
+        }
+      }
+      RT.pwa.openHelp();
+    },
+    openHelp() {
+      if (!RT.ui || !RT.ui.sheet) return;
+      const secure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      const swReady = Boolean(RT.pwa.swReg || (navigator.serviceWorker && navigator.serviceWorker.controller));
+      const hasManifest = Boolean(document.querySelector('link[rel="manifest"]'));
+      const estado = (ok, okTxt, noTxt) => `<span class="badge ${ok ? '' : 'y'}" style="height:24px;font-size:12px">${ok ? okTxt : noTxt}</span>`;
+      RT.ui.sheet({
+        title: 'Instalar como app (Chrome)',
+        body: `<p class="muted">Instalando Radar Táctico MTB desde Google Chrome te queda con ícono propio en el inicio, pantalla completa sin barra del navegador y arranque rápido incluso sin señal.</p>
+          <div class="card tight" style="display:flex;flex-direction:column;gap:8px">
+            <div class="lbl">Estado de la app instalable</div>
+            <div class="row between"><span>Conexión segura (HTTPS)</span>${estado(secure, 'Listo', 'Requiere HTTPS')}</div>
+            <div class="row between"><span>Service Worker offline</span>${estado(swReady, 'Activo', 'Iniciando')}</div>
+            <div class="row between"><span>Manifiesto PWA</span>${estado(hasManifest, 'Cargado', 'Falta')}</div>
+            <div class="row between"><span>Modo app (standalone)</span>${estado(RT.pwa.isInstalled, 'Instalada', 'En navegador')}</div>
+          </div>
+          <div class="card tight" style="display:flex;flex-direction:column;gap:8px">
+            <div class="lbl">Cómo instalarla en 2 pasos</div>
+            <div style="font-size:14px;line-height:1.4"><b>Android (Google Chrome):</b> tocá el menú <b>⋮</b> arriba a la derecha y elegí <b>Instalar aplicación</b> (o <b>Agregar a la pantalla principal</b>).</div>
+            <div style="font-size:14px;line-height:1.4"><b>PC (Google Chrome / Edge):</b> hacé clic en el ícono de <b>instalar</b> en la barra de direcciones (derecha) o en <b>⋮ → Guardar y compartir → Instalar página como app</b>.</div>
+            <div style="font-size:14px;line-height:1.4"><b>iPhone / iPad (Safari):</b> tocá <b>Compartir</b> y luego <b>Agregar a inicio</b>.</div>
+          </div>
+          <div class="hint y"><b>Límite honesto de PWA:</b> una app instalada desde Chrome puede suspender el GPS si bloqueás la pantalla mucho tiempo. Para salidas largas en el bolsillo usá el <b>Bloqueo antisudor</b> o el <b>APK Android</b>.</div>`,
+        foot: `<button class="btn btn-s" data-close style="flex:1">Cerrar</button>${RT.pwa.promptEvent ? `<button class="btn btn-p" style="flex:1.4" data-act="pwa.install">${I('download', 18)} Instalar ahora</button>` : ''}`
+      });
+    }
+  };
+  RT.acts['pwa.install'] = () => RT.pwa.install();
+  RT.acts['pwa.dismiss'] = () => {
+    RT.pwa.dismissed = true;
+    try { sessionStorage.setItem('mtb_pwa_bar_dismissed', '1'); } catch (e) {}
+    RT.pwa.renderBar();
+  };
 
   RT.applyCfg();
   if (initParams.view) RT.cfg.view = initParams.view;
@@ -9385,6 +9497,29 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
 
   /* ---------- Puente con el Motor Real (cuando NO está en ?demo=1) ---------- */
   if (!initParams.esDemo) {
+    // 0. Escuchar eventos nativos de instalación PWA de Google Chrome
+    if (!RT.pwa.isApk) {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        RT.pwa.promptEvent = e;
+        RT.pwa.renderBar();
+      });
+      window.addEventListener('appinstalled', () => {
+        RT.pwa.isInstalled = true;
+        RT.pwa.promptEvent = null;
+        RT.pwa.renderBar();
+        if (RT.ui && RT.ui.toast) RT.ui.toast('Radar Táctico MTB instalada como app', 'ok', 3600);
+      });
+      if (window.matchMedia) {
+        const mqStandalone = window.matchMedia('(display-mode: standalone)');
+        const onDisplayChange = (ev) => {
+          RT.pwa.isInstalled = ev.matches || window.navigator.standalone === true;
+          RT.pwa.renderBar();
+        };
+        if (mqStandalone.addEventListener) mqStandalone.addEventListener('change', onDisplayChange);
+      }
+    }
+
     // 1. Conectar Voz del Coach V2 con motor de voz con degradación elegante y audio ducking
     const origSpeak = RT.speak;
     RT.speak = (txt) => {
@@ -9419,7 +9554,7 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
       }
     };
 
-    // 4.Inicializar servicios reales al cargar
+    // 4. Inicializar servicios reales al cargar
     window.addEventListener('load', async () => {
       try {
         await abrirIndexedDB();
@@ -9441,8 +9576,22 @@ const GEO={"L":9000,"step":10,"bbox":[-383,-161,4944,3726],"rx":[267.0,273.5,280
       } catch (e) {
         console.warn('[Bridge] Error inicializando servicios reales:', e);
       }
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+          RT.pwa.swReg = reg;
+          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                nw.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        }).catch((err) => {
+          console.warn('[PWA] Error registrando Service Worker:', err);
+        });
       }
     });
   }

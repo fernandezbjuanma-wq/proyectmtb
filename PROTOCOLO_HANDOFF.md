@@ -199,3 +199,31 @@ Lee CLAUDE.md y DISENO_MTB.md. Tu diseño anterior fue el favorito del usuario, 
 - `node diseno-v2/herramientas/comparar-capturas.js --impl diseno-v2/herramientas/implementacion.json --estricto`:
   `40/40 estados fieles al diseño` (todos los 40 estados entre `0.08 %` y `1.97 %`, dentro de la tolerancia `≤ 2 %`, con `0` errores JS).
 
+### HANDOFF — Antigravity | 2026-12-01 | PWA Instalable para Google Chrome (Android y PC)
+**Fecha:** 2026-12-01
+**Issue/PR:** Issue #41 / rama `feat/pwa-chrome-installer`
+**Hecho:**
+1. **Manifiesto PWA completo (`manifest.json`):** UTF-8 limpio (`"Radar Táctico MTB"`), `id`/`start_url`/`scope` relativos (`"./"`), colores V2 (`#0A110F`), `display: "standalone"`, `shortcuts` a las 4 pestañas, íconos PNG locales `192×192` y `512×512` separados en `any` y `maskable`, y 3 capturas (`narrow` + `wide`) para Rich Install UI de Chrome.
+2. **Íconos y capturas locales (`icons/`):** `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180×180), `screenshot-radar-mobile.png`, `screenshot-cabina-mobile.png` y `screenshot-desktop.png` con paleta V2 «Verde táctico».
+3. **Service Worker v10 (`sw.js`):** Precache de App Shell e íconos locales (`mtb-radar-v10`), Network-First con fallback offline para navegación HTML/manifiesto, bypass explícito de endpoints Firestore, caché persistente `mtb-map-tiles-v1` con tile SVG V2 y soporte `SKIP_WAITING`.
+4. **Controlador `RT.pwa` y `<head>` en `index.html`:** `<meta name="theme-color" content="#0A110F" id="meta-theme-color">` sincronizado dinámicamente con Modo Solar (`#F3F0E8`), enlaces a íconos locales y `apple-touch-icon`, captura de `beforeinstallprompt` y `appinstalled`, barra flotante V2 (`#pwa-install-bar`), entrada `Instalar como app (Chrome)` en `Cabina y herramientas` y hoja de ayuda con badges en vivo y aviso honesto sobre la suspensión de GPS en PWA. Totalmente deshabilitado en `?demo=1`, modo standalone y WebView del APK.
+5. **Sincronización Android:** `index.html`, `manifest.json`, `sw.js` e `icons/` sincronizados en `android/app/src/main/assets/` y agregada copia de `icons/` en `.github/workflows/compilar-apk.yml`.
+
+**NO hecho:**
+- Pruebas físicas en un teléfono Android real con GPS en ruta prolongada y pantalla bloqueada (pendiente de prueba de uso por Juanma).
+
+**Archivos afectados:** `index.html`, `manifest.json`, `sw.js`, `icons/*`, `android/app/src/main/assets/*`, `.github/workflows/compilar-apk.yml`, `ESTADO_ACTUAL.md`, `PROTOCOLO_HANDOFF.md`.
+
+**Pruebas ejecutadas / resultados:**
+- `node diseno-v2/herramientas/auditar-colores.js index.html sw.js icons/icon.svg android/app/src/main/assets/index.html --estricto`:
+  `Archivos revisados: 4 · colores encontrados: 486 · aprobados: 486 · FUERA del diseño: 0 (0 distintos) · usos de var(--…): 1386 — RESULTADO: ✔ todos los colores y fuentes pertenecen al diseño aprobado.`
+- `python3 diseno-v2/herramientas/auditar-colores.py index.html --tokens diseno-v2/tokens/tokens-verde-tactico.css --estricto`:
+  `Archivos revisados: 1 · colores encontrados: 236 · aprobados: 236 · FUERA del diseño: 0 (0 distintos) · usos de var(--…): 693 — RESULTADO: ✔ todos los colores y fuentes pertenecen al diseño aprobado.`
+- `node diseno-v2/herramientas/comparar-capturas.js --impl diseno-v2/herramientas/implementacion.json --estricto`:
+  `40/40 estados fieles al diseño` (todos los 40 estados entre `0.08 %` y `1.97 %`, `0` errores JS).
+- Prueba E2E Playwright PWA: HTTP 200 y dimensiones PNG exactas en todos los íconos y capturas, registro y activación de `sw.js` (`mtb-radar-v10`), recarga completa sin red con las 4 pestañas renderizadas, flujo simulado `beforeinstallprompt` + `#pwa-install-bar` + hoja `Instalar como app (Chrome)`, sincronización `theme-color` (`#0A110F` ↔ `#F3F0E8`) y aislamiento completo en `?demo=1`.
+
+**Riesgos / límites honestos:**
+- Una PWA instalada desde Google Chrome puede suspender la lectura GPS si se bloquea la pantalla durante mucho tiempo; se documenta en la hoja de instalación recomendando `Bloqueo antisudor` o el APK Android para salidas largas en el bolsillo.
+
+
